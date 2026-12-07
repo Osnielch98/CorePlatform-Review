@@ -1,0 +1,147 @@
+======================================================================
+CORE PLATFORM — INFORME DEL MÓDULO 01
+======================================================================
+
+1. NOMBRE Y NÚMERO
+   Módulo 01 — Configuración central y secretos        Fecha: 2026-12-07
+
+2. OBJETIVO
+   Centralizar la configuración de la aplicación y separar los secretos del código.
+
+3. FUNCIONALIDADES IMPLEMENTADAS (código escrito; ver sección 9 sobre su verificación)
+   - Clase única Settings (pydantic-settings v2), inmutable, con: entorno (development/test/
+     production), nombre, host, puerto, log_level, SECRET_KEY, CORS_ORIGINS, PostgreSQL
+     (host, puerto, db, usuario, contraseña).
+   - Validación al arrancar con error claro (ConfigurationError) que nombra las variables
+     fallidas y NUNCA muestra sus valores.
+   - Secretos como SecretStr; Settings.public_summary() los devuelve enmascarados.
+   - SECRET_KEY: obligatoria, >=32 caracteres, variedad mínima, rechaza valores de ejemplo.
+   - CORS: lista separada por comas, normalizada y sin duplicados; sin comodines, rutas,
+     barra final ni credenciales.
+   - Reglas por entorno sin duplicar lógica: producción exige https en CORS y prohíbe DEBUG;
+     entorno test exige POSTGRES_DB terminada en "_test".
+   - Valores seguros por defecto (host 127.0.0.1, log INFO, CORS vacío).
+   - Carga desde entorno y/o .env (ruta absoluta desde la raíz; el entorno tiene prioridad).
+   - Script scripts/generate_secret_key.py (stdlib) para generar SECRET_KEY localmente.
+   - .env.example actualizado (12 variables; secretos vacíos).
+
+4. ARCHIVOS CREADOS
+   backend/app/__init__.py
+   backend/app/core/__init__.py, config.py, exceptions.py
+   backend/tests/conftest.py, test_config.py
+   scripts/generate_secret_key.py
+   pytest.ini, requirements-dev.txt, DEPENDENCIES.md
+   docs/SECURITY.md, docs/TESTING.md, docs/INSTALLATION.md
+   reports/MODULE_01_REPORT.txt, reports/MODULE_01_DEPENDENCIES.txt
+
+5. ARCHIVOS MODIFICADOS
+   .env.example, requirements.txt, README.md, docs/ARCHITECTURE.md, docs/PROJECT_STATE.md
+
+6. ARCHIVOS ELIMINADOS
+   backend/app/core/.gitkeep, backend/tests/.gitkeep, scripts/.gitkeep (ya tienen contenido real)
+
+7. CAMBIOS EN MÓDULOS ANTERIORES
+   Solo documentación/plantillas del Módulo 00 (README, ARCHITECTURE, PROJECT_STATE,
+   .env.example, requirements.txt), previstos por el propio Módulo 00 (D-004, D-005, D-007).
+   Sin cambios de arquitectura ni de contrato.
+
+8. DEPENDENCIAS
+   Nuevas: pydantic >=2.13,<3.0; pydantic-settings >=2.7,<3.0 (producción);
+   pytest >=9.1,<10.0 (desarrollo). Rangos, NO pins verificados.
+   Detalle: reports/MODULE_01_DEPENDENCIES.txt. Inventario: DEPENDENCIES.md.
+
+9-10. PRUEBAS EJECUTADAS Y RESULTADO INDIVIDUAL
+   Entorno de esta sesión: Python 3.12.3, SIN pydantic, pydantic-settings ni pytest,
+   y sin red para instalarlos (pip bloqueado).
+
+   EJECUTADAS (reales):
+   E1  py_compile / compileall de backend/ y scripts/ (config, exceptions, tests, script) .. PASA
+   E2  scripts/generate_secret_key.py se ejecuta y emite 64 caracteres ..................... PASA
+   E3  Verificación parcial ad hoc: la función pura _validate_origin, extraída del archivo
+       por AST y ejecutada sin pydantic: acepta 2 orígenes válidos (y normaliza) y rechaza 9
+       inválidos ................................................................................. PASA
+       Nota: la primera ejecución falló por un error de MI comprobación (exigía que el
+       mensaje no contuviera "*", pero el mensaje menciona legítimamente el símbolo). Se
+       corrigió solo la comprobación (la fuga se verifica únicamente cuando el valor
+       recibido no es el propio símbolo); el código no se modificó. Repetición: PASA.
+       Esta verificación NO sustituye a pytest.
+   E4  Coherencia .env.example vs campos de Settings (por AST): 12 = 12, secretos vacíos ... PASA
+   E5  Escaneo de secretos (valor no vacío tras secret_key/postgres_password/password/
+       api_key/token) en archivos versionables fuera de tests: 0 coincidencias ................ PASA
+       (El código de salida 123 de la tubería era un artefacto de xargs sin coincidencias.)
+   E6  .env ignorado por Git; ningún .env/.pem/.key versionable ............................. PASA
+   E7  Valores de prueba: solo constantes FALSAS declaradas en conftest.py ................... PASA
+
+   NO EJECUTADAS (BLOQUEADAS POR EL ENTORNO): suite pytest, 28 funciones en
+   backend/tests/test_config.py (más las expansiones de @parametrize; el total exacto lo dará
+   pytest). Cubren: config válida/defectos; variables ausentes (4 obligatorias) e inválidas;
+   normalización; vacío = no definida; inmutabilidad; secretos enmascarados y sin fugas;
+   CORS; producción; entorno test; archivo .env y precedencia; independencia del cwd; caché
+   de get_settings; coherencia con .env.example.
+   No se declara ningún resultado de esas pruebas.
+
+11. FUNCIONALIDADES QUE FUNCIONAN (verificado)
+    Sintaxis e importabilidad estática; generador de clave; lógica de validación de orígenes
+    CORS; estructura y coherencia de .env.example; ignorado de secretos.
+
+12. FUNCIONALIDADES NO VERIFICADAS
+    Todo lo que depende de pydantic/pydantic-settings (carga de Settings, validadores,
+    enmascarado, errores saneados, reglas por entorno, caché). Implementado pero NO probado.
+
+13. ERRORES ENCONTRADOS
+    - Falso positivo en mi comprobación E3 (ver arriba), no en el código.
+    - Entorno distinto al del Módulo 00: allí Python 3.13.18 con pydantic 2.13.5, pytest 9.1.1
+      y uvicorn; aquí 3.12.3 sin esos paquetes. Impide ejecutar pytest.
+14. ERRORES CORREGIDOS: la comprobación E3.
+15. ERRORES PENDIENTES: ejecutar la suite en la laptop (sección 20).
+
+16. RIESGOS DE SEGURIDAD DETECTADOS
+    - Código de seguridad (enmascarado, errores sin valores) sin ejecutar: no se puede afirmar
+      que funcione hasta pasar las pruebas.
+    - Supuestos de API no verificados contra las versiones instaladas: (a) NoDecode en
+      pydantic-settings >=2.7; (b) hide_input_in_errors aceptado en SettingsConfigDict;
+      (c) ValidationError.errors(include_input/url/context=False); (d) asignar a un modelo
+      frozen lanza ValidationError; (e) env_ignore_empty. Si alguno falla, es un ajuste mínimo.
+    - SECRET_KEY aún sin uso real; la validación de variedad es heurística, no mide entropía.
+    - get_secret_value() queda bajo responsabilidad de quien lo llame.
+
+17. COMPROBACIONES DE INTEGRACIÓN
+    Estructura coherente con ARCHITECTURE.md; .env.example coincide con Settings (E4);
+    sin conflicto con el Módulo 00. No hay módulos funcionales previos con los que integrar.
+
+18. LIMITACIONES CONOCIDAS
+    - Sin FastAPI ni main.py (no hay HTTP todavía; D-016).
+    - DSN de base de datos no construido (Módulo 03, D-017).
+    - Logging: solo se valida LOG_LEVEL; la configuración de logging llega cuando haya
+      componentes que registren.
+    - Contradicción documental detectada y resuelta: la especificación maestra (21 puntos) y
+      el plan (16 puntos) definen formatos de informe distintos; este informe usa los 21 de
+      la maestra e incorpora commit y próximo módulo del plan. La maestra pide "esperar
+      aprobación" y el plan "detenerse y abrir nueva ventana": ambas se cumplen al parar aquí.
+
+19. RECOMENDACIONES
+    Ejecutar en la laptop los comandos de la sección 20 ANTES de iniciar el Módulo 02;
+    registrar `pip freeze` en DEPENDENCIES.md; si algo falla, abrir el Módulo 01 de nuevo
+    solo para corregirlo.
+
+20. INSTRUCCIONES PARA PROBAR MANUALMENTE (laptop, desde core-platform/)
+    python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+    pip install -r requirements-dev.txt
+    pytest -v
+    pip freeze | grep -i -E "pydantic|pytest"
+    cp .env.example .env                                  # Windows: copy .env.example .env
+    python scripts/generate_secret_key.py                 # pegar en SECRET_KEY de .env
+    # rellenar POSTGRES_USER y POSTGRES_PASSWORD en .env
+    cd backend && python -c "from app.core.config import get_settings; print(get_settings().public_summary())"
+    # Esperado: resumen con secret_key y postgres_password = '**********'
+    # Prueba negativa: dejar SECRET_KEY vacía -> ConfigurationError que nombra SECRET_KEY sin valores.
+
+21. ESTADO FINAL
+    NO COMPLETADO — implementación entregada, pero las pruebas obligatorias (pytest) no se
+    pudieron ejecutar en este entorno; por regla del proyecto no puede marcarse COMPLETADO.
+    Pasará a COMPLETADO cuando la suite pase en la laptop.
+
+COMMIT GIT: ver `git log -1` (hash en el mensaje de cierre).
+PRÓXIMO MÓDULO: 02 — Docker, PostgreSQL y conectividad.
+    Prerrequisitos: suite del Módulo 01 pasando en la laptop; Docker daemon disponible
+    (no lo estaba en el entorno del asistente).

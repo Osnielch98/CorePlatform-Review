@@ -1,0 +1,57 @@
+======================================================================
+CORE PLATFORM — DEPENDENCIAS DEL MÓDULO 01 (Configuración central y secretos)
+======================================================================
+
+1. MÓDULO: 01 — Configuración central y secretos
+
+2-7. DEPENDENCIAS NUEVAS
+ Paquete            Rango fijado          Clasif.            Motivo técnico
+ -----------------  --------------------  -----------------  ------------------------------------------
+ pydantic           >=2.13,<3.0           directa (prod.)    Validación de tipos y reglas de la configuración.
+                                                              (2.13.5 se observó instalado en el entorno del Módulo 00.)
+ pydantic-settings  >=2.7,<3.0            directa (prod.)    Carga de variables de entorno/.env a la clase Settings.
+                                                              Se exige >=2.7 porque `NoDecode` (lista CORS separada por comas)
+                                                              apareció en esa serie. VERSIÓN EXACTA PENDIENTE DE VERIFICACIÓN:
+                                                              no se pudo instalar en este entorno (sin red).
+ pytest             >=9.1,<10.0           desarrollo/pruebas Ejecutar la suite. (9.1.1 se observó en el entorno del Módulo 00.)
+
+ Transitivas relevantes (las resuelve pip; no se fijan a mano): pydantic-core, annotated-types,
+ typing-extensions, typing-inspection, python-dotenv (la usa pydantic-settings para leer .env).
+ Dependencias de sistema: ninguna nueva.
+
+ NOTA: los rangos son compatibles, NO pins exactos verificados. Tras instalar en la laptop,
+ ejecutar `pip freeze` y registrar las versiones exactas probadas (ver DEPENDENCIES.md).
+
+8. REQUISITOS PREVIOS
+ Python >= 3.11 (entornos vistos: 3.13 en el Módulo 00; 3.12.3 en esta sesión).
+
+9. DEPENDENCIAS DE SO / POSTGRESQL / DOCKER
+ Ninguna para este módulo (PostgreSQL y Docker llegan en los Módulos 02-03).
+
+7b. COMANDOS DE INSTALACIÓN (desde la raíz core-platform/)
+ python -m venv .venv
+ # Linux/macOS:  source .venv/bin/activate
+ # Windows:      .venv\Scripts\activate
+ python -m pip install --upgrade pip
+ pip install -r requirements-dev.txt
+
+10. COMPROBAR LA INSTALACIÓN
+ python -c "import pydantic, pydantic_settings; print(pydantic.VERSION, pydantic_settings.__version__)"
+ pytest --version
+ pip freeze | grep -i -E "pydantic|pytest"
+
+11. EJECUTAR LAS PRUEBAS DEL MÓDULO
+ pytest backend/tests/test_config.py -v
+ pytest            # suite completa
+
+12. CONFLICTOS O INCOMPATIBILIDADES CONOCIDOS
+ - Ninguno conocido. Riesgo: si la serie de pydantic-settings instalada fuera <2.7,
+   `NoDecode` no existiría y fallaría la importación (el rango lo impide).
+ - Pendiente de verificar en la laptop la compatibilidad real entre pydantic 2.13.x y la
+   última pydantic-settings 2.x.
+
+13. DEPENDENCIAS YA DECLARADAS EN MÓDULOS ANTERIORES
+ Ninguna (el Módulo 00 dejó requirements.txt sin dependencias).
+
+14. Este módulo SÍ introduce dependencias nuevas (arriba). Se añade además un archivo
+ requirements-dev.txt para separar las de desarrollo/pruebas (decisión D-010).
