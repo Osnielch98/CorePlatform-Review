@@ -1,0 +1,21 @@
+CORE PLATFORM — MANIFIESTO DE ENTREGA, MÓDULO 02 (2026-12-08)
+Commit: 188e40c (rama main; árbol limpio al empaquetar; commit sin firma)
+
+Archivo                              Tamaño(B)  Propósito
+core-platform-modulo02.zip           181694
+MODULE_02_REPORT.txt                 7197
+MODULE_02_DEPENDENCIES.txt           3359
+PROJECT_STATE.md                     5397
+DEPENDENCIES.md                      1981
+GITHUB_INTEGRATION.md                1702
+
+Propósitos: ZIP = repositorio completo con .git (3 commits; sin .env, cachés ni venv); REPORT = informe;
+DEPENDENCIES = dependencias del módulo; PROJECT_STATE = estado de continuidad; DEPENDENCIES.md = inventario
+global; GITHUB_INTEGRATION = plan para subir a GitHub (también dentro del ZIP en docs/).
+SHA-256 del ZIP: 54d006223f3567012ade225264b05b122646e05f27afea71d214365e07d52431
+
+VERIFICADO: ZIP abre sin errores (testzip), se extrae con git log/status coherentes; compilación de Python;
+sintaxis del script de inicio; script con psql falso; check_connection con driver falso (ad hoc);
+reglas estáticas del compose (ad hoc); .env.example = campos de Settings; escaneo de secretos.
+NO VERIFICADO: pytest (entorno sin pytest/pydantic/red); docker compose (sin Docker); conexión real;
+persistencia; instalación de psycopg; acceso a GitHub. No se genera .exe: Core Platform es app web/API.
